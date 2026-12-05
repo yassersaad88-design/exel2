@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منصة أبحاث هندسة الترع والمصارف والمنشآت المائية</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- خط Cairo العربي -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            marine: {
+              DEFAULT: '#0b3c5d',
+              dark: '#07283f',
+              light: '#14537c',
+            },
+            tealSci: {
+              DEFAULT: '#1d7874',
+              light: '#2a9d8f',
+            },
+            amberWarn: {
+              DEFAULT: '#d97706',
+              light: '#f59e0b',
+            },
+            slateBg: '#f8fafc',
+          },
+          fontFamily: {
+            cairo: ['Cairo', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #f8fafc;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+
+    /* تحسين مظهر أشرطة التمرير للجداول */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* تفاعل عناصر المخطط الهيدروليكي */
+    .schematic-node {
+      cursor: pointer;
+      transition: transform 0.2s ease, filter 0.2s ease;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .schematic-node:hover {
+      transform: scale(1.12);
+      filter: drop-shadow(0 4px 6px rgba(11, 60, 93, 0.3));
+    }
+    .schematic-node.active circle {
+      stroke: #d97706;
+      stroke-width: 4px;
+    }
+
+    /* حركة ناعمة للتبويبات */
+    .tab-panel {
+      animation: fadeIn 0.25s ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-marine selection:text-white">
+
+  <!-- إشعار عائم (Toast Notification) بدلاً من alert() -->
+  <div id="toastBox" class="fixed bottom-5 left-5 z-50 hidden max-w-sm rounded-xl bg-marine-dark px-4 py-3 text-sm font-semibold text-white shadow-xl border border-tealSci/40 transition-all duration-300">
+    <div class="flex items-center gap-2.5">
+      <span class="inline-block h-2.5 w-2.5 rounded-full bg-amberWarn"></span>
+      <span id="toastMessage">تم تنفيذ الإجراء بنجاح</span>
+    </div>
+  </div>
+
+  <!-- الشريط العلوي (Navbar) -->
+  <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+      <!-- الهوية -->
+      <a href="#overview" class="flex items-center gap-3">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-marine to-tealSci text-lg font-extrabold text-white shadow-sm">
+          هـ.م
+        </div>
+        <div>
+          <div class="text-base font-extrabold leading-tight text-marine sm:text-lg">
+            مرصد هندسة الترع والمنشآت المائية
+          </div>
+          <div class="text-xs font-medium text-slate-500">
+            منصة الأبحاث الهيدروليكية وتقييم شبكات الري والصرف
+          </div>
+        </div>
+      </a>
+
+      <!-- زر القائمة للهواتف -->
+      <button id="mobileMenuBtn" type="button" aria-label="فتح القائمة" class="rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-marine hover:bg-slate-50 md:hidden">
+        القائمة ☰
+      </button>
+
+      <!-- روابط التنقل -->
+      <nav id="mainNav" class="hidden w-full md:block md:w-auto">
+        <ul class="flex flex-col gap-2 pt-3 text-sm font-bold text-slate-700 md:flex-row md:items-center md:gap-6 md:pt-0">
+          <li><a href="#overview" class="block rounded-lg px-2 py-1.5 transition hover:text-tealSci">نظرة عامة</a></li>
+          <li><a href="#calculators" class="block rounded-lg px-2 py-1.5 transition hover:text-tealSci">الحاسبات الهيدروليكية</a></li>
+          <li><a href="#network-schematic" class="block rounded-lg px-2 py-1.5 transition hover:text-tealSci">المخطط التفاعلي</a></li>
+          <li><a href="#database" class="block rounded-lg px-2 py-1.5 transition hover:text-tealSci">قاعدة البيانات البحثية</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- القسم الرئيسي (Hero Section) -->
+  <section id="overview" class="bg-gradient-to-bl from-marine-dark via-marine to-tealSci py-12 text-white sm:py-16 lg:py-20">
+    <div class="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+      <!-- النص الرئيسي -->
+      <div class="lg:col-span-7">
+        <span class="mb-4 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1 text-xs font-bold tracking-wide text-sky-100">
+          <span class="h-2 w-2 rounded-full bg-amberWarn-light"></span>
+          مشروع بحثي تطبيقي • هيدروليكا القنوات المكشوفة والمنشآت المائية
+        </span>
+        <h1 class="mb-4 text-2xl font-extrabold leading-snug sm:text-4xl lg:leading-tight">
+          التقييم الهيدروليكي والإنشائي لشبكات الترع والمصارف والمنشآت المائية
+        </h1>
+        <p class="mb-7 max-w-2xl text-sm leading-relaxed text-slate-200 sm:text-base">
+          بيئة بحثية متكاملة تجمع بين أدوات الحساب الهيدروليكي الدقيق للقطاعات المائية والسحارات والكباري، وبين التوثيق الميداني لحالة تبطين المجاري المائية وسلامة المنشآت المقامة عليها (قناطر، هدارات، سحارات، وكباري).
+        </p>
+        <div class="flex flex-wrap gap-3">
+          <a href="#calculators" class="rounded-xl bg-amberWarn px-5 py-3 text-sm font-bold text-white shadow-md transition hover:bg-amberWarn-light">
+            تشغيل الحاسبات الهيدروليكية
+          </a>
+          <a href="#database" class="rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-bold text-white backdrop-blur transition hover:bg-white/20">
+            استعراض قاعدة البيانات
+          </a>
+        </div>
+      </div>
+
+      <!-- بطاقة ملخص المنهجية -->
+      <aside class="rounded-2xl border border-white/20 bg-white/10 p-6 backdrop-blur-md lg:col-span-5">
+        <h2 class="mb-4 border-b border-white/15 pb-3 text-base font-extrabold text-sky-200">
+          نطاق ومخرجات المشروع البحثي
+        </h2>
+        <ul class="space-y-3 text-sm">
+          <li class="flex items-center justify-between border-b border-dashed border-white/15 pb-2.5">
+            <span class="text-slate-200">المجاري المائية المدروسة:</span>
+            <span class="font-bold text-white">ترع رئيسية وفرعية ومصارف</span>
+          </li>
+          <li class="flex items-center justify-between border-b border-dashed border-white/15 pb-2.5">
+            <span class="text-slate-200">المنشآت المائية المشمولة:</span>
+            <span class="font-bold text-white">قناطر • سحارات • كباري • هدارات</span>
+          </li>
+          <li class="flex items-center justify-between border-b border-dashed border-white/15 pb-2.5">
+            <span class="text-slate-200">المعايير الهيدروليكية:</span>
+            <span class="font-bold text-white">Manning • Head Loss • Scour</span>
+          </li>
+          <li class="flex items-center justify-between">
+            <span class="text-slate-200">صيغ التصدير والتوثيق:</span>
+            <span class="font-bold text-amberWarn-light">CSV / Fact Sheets / Checklists</span>
+          </li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+
+  <!-- شريط المؤشرات الرقمية (KPI Metrics) -->
+  <div class="mx-auto -mt-8 max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="rounded-2xl border border-slate-200 border-t-4 border-t-tealSci bg-white p-5 shadow-sm">
+        <div class="text-2xl font-extrabold text-marine sm:text-3xl">465 كم</div>
+        <div class="mt-1 text-xs font-semibold text-slate-500 sm:text-sm">أطوال شبكات الترع المرصودة والمقاسة</div>
+      </div>
+      <div class="rounded-2xl border border-slate-200 border-t-4 border-t-amberWarn bg-white p-5 shadow-sm">
+        <div class="text-2xl font-extrabold text-marine sm:text-3xl">310 كم</div>
+        <div class="mt-1 text-xs font-semibold text-slate-500 sm:text-sm">شبكة المصارف الزراعية المكشوفة والمغطاة</div>
+      </div>
+      <div class="rounded-2xl border border-slate-200 border-t-4 border-t-marine bg-white p-5 shadow-sm">
+        <div class="text-2xl font-extrabold text-marine sm:text-3xl">148 منشأ</div>
+        <div class="mt-1 text-xs font-semibold text-slate-500 sm:text-sm">قناطر تحكم وسحارات وكباري مائية</div>
+      </div>
+      <div class="rounded-2xl border border-slate-200 border-t-4 border-t-tealSci bg-white p-5 shadow-sm">
+        <div class="text-2xl font-extrabold text-marine sm:text-3xl">94.2%</div>
+        <div class="mt-1 text-xs font-semibold text-slate-500 sm:text-sm">متوسط كفاءة النقل المائي للقطاعات المؤهلة</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- قسم الحاسبات الهيدروليكية التفاعلية -->
+  <section id="calculators" class="py-14">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="mb-6">
+        <h2 class="text-xl font-extrabold text-marine sm:text-2xl">
+          الحاسبات الهيدروليكية والإنشائية التفاعلية
+        </h2>
+        <p class="mt-1 text-sm text-slate-600">
+          أدوات حسابية فورية للتحقق من التصميم الهيدروليكي للقطاعات المائية والسحارات والكباري وفق الأسس الهندسية.
+        </p>
+      </div>
+
+      <!-- أزرار التبويبات -->
+      <div class="mb-6 flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm" role="tablist">
+        <button type="button" class="calc-tab-btn flex-1 rounded-xl bg-marine px-4 py-3 text-sm font-bold text-white transition" data-tab="tab-manning">
+          1. قطاع الترعة / المصرف (مانينج)
+        </button>
+        <button type="button" class="calc-tab-btn flex-1 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 hover:bg-slate-100 transition" data-tab="tab-syphon">
+          2. الفواقد الهيدروليكية للسحارات
+        </button>
+        <button type="button" class="calc-tab-btn flex-1 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 hover:bg-slate-100 transition" data-tab="tab-bridge">
+          3. فحص بحور وخلوص الكباري
+        </button>
+      </div>
+
+      <!-- التبويب الأول: حاسبة معادلة مانينج + الرسم المقطعي SVG -->
+      <div id="tab-manning" class="tab-panel rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <!-- المدخلات -->
+          <div class="space-y-4 lg:col-span-5">
+            <h3 class="border-b border-slate-100 pb-2 text-base font-extrabold text-marine">
+              مدخلات القطاع شبه المنحرف (Trapezoidal Section)
+            </h3>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label for="m_b" class="mb-1 block text-xs font-bold text-slate-700">عرض القاع b (متر)</label>
+                <input type="number" id="m_b" step="0.1" min="0.5" value="6.0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:border-tealSci focus:outline-none" />
+              </div>
+              <div>
+                <label for="m_y" class="mb-1 block text-xs font-bold text-slate-700">عمق المياه y (متر)</label>
+                <input type="number" id="m_y" step="0.05" min="0.2" value="2.2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:border-tealSci focus:outline-none" />
+              </div>
+              <div>
+                <label for="m_z" class="mb-1 block text-xs font-bold text-slate-700">الميل الجانبي z (أفقي : 1 رأسي)</label>
+                <input type="number" id="m_z" step="0.25" min="0" value="1.5" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:border-tealSci focus:outline-none" />
+              </div>
+              <div>
+                <label for="m_s" class="mb-1 block text-xs font-bold text-slate-700">الميل الطولي S (سم / كم)</label>
+                <input type="number" id="m_s" step="1" min="1" value="12" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:border-tealSci focus:outline-none" />
+              </div>
+            </div>
+
+            <div>
+              <label for="m_n" class="mb-1 block text-xs font-bold text-slate-700">معامل خشونة مانينج (n)</label>
+              <select id="m_n" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:border-tealSci focus:outline-none">
+                <option value="0.015">0.015 — تبطين خرساني أملس (Concrete Lining)</option>
+                <option value="0.018">0.018 — تدبيش بالمونة / خرسانة متوسطة</option>
+                <option value="0.022" selected>0.022 — مجرى ترابي منتظم بحالة جيدة</option>
+                <option value="0.027">0.027 — مجرى ترابي به حشائش خفيفة</option>
+                <option value="0.035">0.035 — مصرف مكشوف كثيف الحشائش والإطماء</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- النتائج والرسم الهندسي الديناميكي -->
+          <div class="flex flex-col justify-between space-y-5 lg:col-span-7">
+            <!-- بطاقات النتائج -->
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div class="rounded-xl border border-slate-200 bg-slateBg p-3.5">
+                <span class="block text-xs text-slate-500">المساحة المائية (A)</span>
+                <strong id="res_A" class="text-lg font-extrabold text-marine">20.46 م²</strong>
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-slateBg p-3.5">
+                <span class="block text-xs text-slate-500">المحيط المبتل (P)</span>
+                <strong id="res_P" class="text-lg font-extrabold text-marine">13.93 م</strong>
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-slateBg p-3.5">
+                <span class="block text-xs text-slate-500">نصف القطر الهيدروليكي (R)</span>
+                <strong id="res_R" class="text-lg font-extrabold text-marine">1.47 م</strong>
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-slateBg p-3.5">
+                <span class="block text-xs text-slate-500">السرعة المتوسطة (V)</span>
+                <strong id="res_V" class="text-lg font-extrabold text-tealSci">0.64 م/ث</strong>
+              </div>
+              <div class="col-span-2 rounded-xl border border-tealSci/30 bg-tealSci/10 p-3.5">
+                <span class="block text-xs font-bold text-tealSci">التصرف المار (Q = 1/n · A · R²/³ · S¹/²)</span>
+                <strong id="res_Q" class="text-xl font-extrabold text-marine">13.17 م³/ث</strong>
+              </div>
+            </div>
+
+            <!-- تنبيه التحقق من السرعة -->
+            <div id="manningAlert" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-bold text-emerald-800 sm:text-sm">
+              السرعة ضمن الحدود الآمنة (0.30 – 1.50 م/ث): لا يوجد خطر إطماء أو نحر للمقطع.
+            </div>
+
+            <!-- الرسم الهندسي الديناميكي SVG للقطاع -->
+            <div class="rounded-xl border border-slate-200 bg-slateBg p-3">
+              <div class="mb-1 flex items-center justify-between text-xs font-bold text-slate-500">
+                <span>تمثيل ديناميكي للمقطع العرضي المائي</span>
+                <span id="svgTopWidthLabel">العرض العلوي للمياه T = 12.60 م</span>
+              </div>
+              <svg id="canalSectionSvg" viewBox="0 0 520 190" class="h-44 w-full rounded-lg bg-white border border-slate-100" role="img" aria-label="رسم قطاع الترعة شبه المنحرف">
+                <!-- يتم الرسم برمجياً عبر JS -->
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- التبويب الثاني: حاسبة الفواقد الهيدروليكية للسحارات -->
+      <div id="tab-syphon" class="tab-panel hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div class="space-y-4 lg:col-span-5">
+            <h3 class="border-b border-slate-100 pb-2 text-base font-extrabold text-marine">
+              مدخلات السحارة (Inverted Syphon)
+            </h3>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label for="s_q" class="mb-1 block text-xs font-bold text-slate-700">التصرف الكلي Q (م³/ث)</label>
+                <input type="number" id="s_q" step="0.1" min="0.1" value="4.2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:border-tealSci focus:outline-none" />
+              </div>
+              <div>
+                <label for="s_n" class="mb-1 block text-xs font-bold text-slate-700">عدد المواسير / الفتحات (N)</label>
+                <input type="number" id="s_n" step="1" min="1" max="10" value="2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:border-tealSci focus:outline-none" />
+              </div>
+              <div>
+                <label for="s_d" class="mb-1 block text-xs font-bold text-slate-700">قطر الماسورة الداخلي D (م)</label>
+                <input type="number" id="s_d" step="0.05" min="0.3" value="1.4" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:border-tealSci focus:outline-none" />
+              </div>
+              <div>
+                <label for="s_l" class="mb-1 block text-xs font-bold text-slate-700">طول السحارة الكلي L (م)</label>
+                <input type="number" id="s_l" step="1" min="5" value="36" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:border-tealSci focus:outline-none" />
+              </div>
+              <div>
+                <label for="s_f" class="mb-1 block text-xs font-bold text-slate-700">معامل الاحتكاك (Darcy f)</label>
+                <input type="number" id="s_f" step="0.001" min="0.01" max="0.06" value="0.018" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:border-tealSci focus:outline-none" />
+              </div>
+              <div>
+                <label for="s_kb" class="mb-1 block text-xs font-bold text-slate-700">مجموع معاملات الانحناءات (ΣKb)</label>
+                <input type="number" id="s_kb" step="0.05" min="0" value="0.40" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:border-tealSci focus:outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-4 lg:col-span-7">
+            <h3 class="border-b border-slate-100 pb-2 text-base font-extrabold text-marine">
+              تحليل الفواقد الهيدروليكية وسرعة التنظيف الذاتي
+            </h3>
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div class="rounded-xl border border-slate-200 bg-slateBg p-3.5">
+                <span class="block text-xs text-slate-500">السرعة داخل الماسورة (V)</span>
+                <strong id="sy_v" class="text-lg font-extrabold text-tealSci">1.36 م/ث</strong>
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-slateBg p-3.5">
+                <span class="block text-xs text-slate-500">فاقد الدخول (Ke = 0.5)</span>
+                <strong id="sy_he" class="text-lg font-extrabold text-marine">0.047 م</strong>
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-slateBg p-3.5">
+                <span class="block text-xs text-slate-500">فاقد الاحتكاك (hf)</span>
+                <strong id="sy_hf" class="text-lg font-extrabold text-marine">0.044 م</strong>
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-slateBg p-3.5">
+                <span class="block text-xs text-slate-500">فاقد الانحناءات (hb)</span>
+                <strong id="sy_hb" class="text-lg font-extrabold text-marine">0.038 م</strong>
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-slateBg p-3.5">
+                <span class="block text-xs text-slate-500">فاقد الخروج (Ko = 1.0)</span>
+                <strong id="sy_ho" class="text-lg font-extrabold text-marine">0.095 م</strong>
+              </div>
+              <div class="rounded-xl border border-amberWarn/40 bg-amberWarn/10 p-3.5">
+                <span class="block text-xs font-bold text-amberWarn">إجمالي الفاقد (ΔH)</span>
+                <strong id="sy_htot" class="text-xl font-extrabold text-marine">0.224 م</strong>
+              </div>
+            </div>
+
+            <div id="syphonAlert" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-bold text-emerald-800 sm:text-sm">
+              سرعة التدفق مثالية للتنظيف الذاتي (1.20 – 2.00 م/ث): تمنع ترسيب الطمي داخل السحارة وتحافظ على فواقد مقبولة.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- التبويب الثالث: حاسبة فحص بحور وخلوص الكباري -->
+      <div id="tab-bridge" class="tab-panel hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div class="space-y-4 lg:col-span-5">
+            <h3 class="border-b border-slate-100 pb-2 text-base font-extrabold text-marine">
+              بيانات الكوبري والمجرى المائي
+            </h3>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label for="b_wcanal" class="mb-1 block text-xs font-bold text-slate-700">عرض سطح المياه بالمجرى (م)</label>
+                <input type="number" id="b_wcanal" step="0.5" min="2" value="16.0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:border-tealSci focus:outline-none" />
+              </div>
+              <div>
+                <label for="b_spans" class="mb-1 block text-xs font-bold text-slate-700">عدد الفتحات المائية</label>
+                <input type="number" id="b_spans" step="1" min="1" max="12" value="2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:border-tealSci focus:outline-none" />
+              </div>
+              <div>
+                <label for="b_spanw" class="mb-1 block text-xs font-bold text-slate-700">عرض الفتحة الصافي (م)</label>
+                <input type="number" id="b_spanw" step="0.25" min="1" value="6.5" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:border-tealSci focus:outline-none" />
+              </div>
+              <div>
+                <label for="b_hwl" class="mb-1 block text-xs font-bold text-slate-700">أقصى منسوب مياه H.W.L (م)</label>
+                <input type="number" id="b_hwl" step="0.05" value="14.20" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:border-tealSci focus:outline-none" />
+              </div>
+              <div class="sm:col-span-2">
+                <label for="b_soffit" class="mb-1 block text-xs font-bold text-slate-700">منسوب بطنية كمرات الكوبري Soffit Level (م)</label>
+                <input type="number" id="b_soffit" step="0.05" value="15.45" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:border-tealSci focus:outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-4 lg:col-span-7">
+            <h3 class="border-b border-slate-100 pb-2 text-base font-extrabold text-marine">
+              نتائج التقييم الهيدروليكي للكوبري
+            </h3>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div class="rounded-xl border border-slate-200 bg-slateBg p-4">
+                <span class="block text-xs text-slate-500">إجمالي البحر المائي الصافي</span>
+                <strong id="br_totw" class="text-xl font-extrabold text-marine">13.00 م</strong>
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-slateBg p-4">
+                <span class="block text-xs text-slate-500">نسبة الانقباض (Contraction)</span>
+                <strong id="br_ratio" class="text-xl font-extrabold text-tealSci">81.3%</strong>
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-slateBg p-4">
+                <span class="block text-xs text-slate-500">الخلوص الرأسي (Clearance)</span>
+                <strong id="br_clear" class="text-xl font-extrabold text-marine">1.25 م</strong>
+              </div>
+            </div>
+
+            <div id="bridgeAlert" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-bold text-emerald-800 sm:text-sm">
+              التقييم الهيدروليكي سليم: نسبة الانقباض ضمن الحدود المقبولة لتجنب الارتداد المائي (Afflux) والخلوص الرأسي كافٍ لمرور المخلفات الطافية.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- قسم المخطط التفاعلي للشبكة المائية (Interactive SVG Schematic) -->
+  <section id="network-schematic" class="border-y border-slate-200 bg-white py-14">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="mb-6">
+        <h2 class="text-xl font-extrabold text-marine sm:text-2xl">
+          المخطط التفاعلي للشبكة المائية والمنشآت المقامة عليها
+        </h2>
+        <p class="mt-1 text-sm text-slate-600">
+          انقر على أي منشأ مائي في المخطط لعرض المواصفات الهندسية، التصرف التصميمي، وحالة الفحص الميداني.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
+        <!-- لوحة الرسم SVG -->
+        <div class="rounded-2xl border border-slate-200 bg-slateBg p-4 lg:col-span-7">
+          <svg viewBox="0 0 660 320" class="h-auto w-full rounded-xl border border-slate-200 bg-white" role="img" aria-label="مخطط تفاعلي لشبكة ترع ومصارف ومنشآت مائية">
+            <!-- خلفية شبكية خفيفة -->
+            <defs>
+              <pattern id="gridPattern" width="30" height="30" patternUnits="userSpaceOnUse">
+                <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#f1f5f9" stroke-width="1"/>
+              </pattern>
+            </defs>
+            <rect width="660" height="320" fill="url(#gridPattern)" />
+
+            <!-- الترعة الرئيسية -->
+            <path d="M 30 85 Q 230 65, 390 100 T 630 90" fill="none" stroke="#0284c7" stroke-width="14" stroke-linecap="round" />
+            <text x="45" y="55" fill="#0369a1" font-family="Cairo" font-size="13" font-weight="800">الترعة الرئيسية (قطاع مبطن بالخرسانة)</text>
+
+            <!-- الترعة الفرعية -->
+            <path d="M 270 86 L 330 225" fill="none" stroke="#38bdf8" stroke-width="8" stroke-linecap="round" />
+            <text x="345" y="160" fill="#0284c7" font-family="Cairo" font-size="12" font-weight="700">ترعة فرعية</text>
+
+            <!-- المصرف العمومي -->
+            <path d="M 40 265 Q 290 250, 620 270" fill="none" stroke="#d97706" stroke-width="10" stroke-dasharray="12 6" stroke-linecap="round" />
+            <text x="55" y="298" fill="#b45309" font-family="Cairo" font-size="13" font-weight="800">المصرف العمومي المكشوف</text>
+
+            <!-- 1. قنطرة فم رئيسية -->
+            <g class="schematic-node active" data-node="0">
+              <circle cx="135" cy="78" r="14" fill="#0b3c5d" stroke="#ffffff" stroke-width="3" />
+              <text x="95" y="114" fill="#0f172a" font-family="Cairo" font-size="12" font-weight="800">1. قنطرة فم رئيسية</text>
+            </g>
+
+            <!-- 2. قنطرة حجز وتوزيع -->
+            <g class="schematic-node" data-node="1">
+              <circle cx="270" cy="86" r="14" fill="#1d7874" stroke="#ffffff" stroke-width="3" />
+              <text x="235" y="58" fill="#0f172a" font-family="Cairo" font-size="12" font-weight="800">2. قنطرة حجز وتوزيع</text>
+            </g>
+
+            <!-- 3. سحارة مقلوبة -->
+            <g class="schematic-node" data-node="2">
+              <circle cx="330" cy="225" r="14" fill="#6d28d9" stroke="#ffffff" stroke-width="3" />
+              <text x="220" y="230" fill="#0f172a" font-family="Cairo" font-size="12" font-weight="800">3. سحارة تقاطع</text>
+            </g>
+
+            <!-- 4. كوبري خرساني -->
+            <g class="schematic-node" data-node="3">
+              <circle cx="515" cy="96" r="14" fill="#be123c" stroke="#ffffff" stroke-width="3" />
+              <text x="475" y="68" fill="#0f172a" font-family="Cairo" font-size="12" font-weight="800">4. كوبري خرساني</text>
+            </g>
+          </svg>
+
+          <!-- دليل الألوان -->
+          <div class="mt-3 flex flex-wrap gap-4 text-xs font-bold text-slate-600">
+            <span class="flex items-center gap-1.5"><i class="inline-block h-3 w-3 rounded-full bg-marine"></i> قنطرة فم</span>
+            <span class="flex items-center gap-1.5"><i class="inline-block h-3 w-3 rounded-full bg-tealSci"></i> قنطرة حجز</span>
+            <span class="flex items-center gap-1.5"><i class="inline-block h-3 w-3 rounded-full bg-purple-700"></i> سحارة</span>
+            <span class="flex items-center gap-1.5"><i class="inline-block h-3 w-3 rounded-full bg-rose-700"></i> كوبري</span>
+          </div>
+        </div>
+
+        <!-- لوحة المفتش الفني (Inspector Panel) -->
+        <div id="inspectorPanel" class="rounded-2xl border border-slate-200 bg-slateBg p-6 lg:col-span-5">
+          <!-- يتم تحديث المحتوى ديناميكياً -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- قسم قاعدة البيانات البحثية -->
+  <section id="database" class="py-14">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <h2 class="text-xl font-extrabold text-marine sm:text-2xl">
+            قاعدة بيانات الترع والمصارف والمنشآت المائية
+          </h2>
+          <p class="mt-1 text-sm text-slate-600">
+            ابحث وصفِّ السجلات الميدانية، وافتح البطاقة الفنية وقائمة الفحص لكل منشأ، أو صدّر البيانات بصيغة CSV.
+          </p>
+        </div>
+        <button id="exportCsvBtn" type="button" class="inline-flex items-center justify-center gap-2 rounded-xl bg-tealSci px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-tealSci-light">
+          تصدير البيانات (CSV)
+        </button>
+      </div>
+
+      <!-- شريط البحث والفلترة -->
+      <div class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="lg:col-span-2">
+          <input type="search" id="searchInput" placeholder="ابحث بالكود، اسم الترعة/المصرف، أو اسم المنشأ..." class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 focus:border-tealSci focus:outline-none" />
+        </div>
+        <div>
+          <select id="categoryFilter" aria-label="تصفية حسب النوع" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 focus:border-tealSci focus:outline-none">
+            <option value="all">جميع التصنيفات</option>
+            <option value="ترعة">ترع</option>
+            <option value="مصرف">مصارف</option>
+            <option value="كوبري">كباري</option>
+            <option value="سحارة">سحارات</option>
+            <option value="قنطرة / هدار">قناطر وهدارات</option>
+          </select>
+        </div>
+        <div>
+          <select id="conditionFilter" aria-label="تصفية حسب الحالة الفنية" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 focus:border-tealSci focus:outline-none">
+            <option value="all">جميع الحالات الفنية</option>
+            <option value="جيدة / مؤهلة">جيدة / مؤهلة</option>
+            <option value="تحتاج صيانة">تحتاج صيانة</option>
+            <option value="قيد التأهيل">قيد التأهيل</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- جدول البيانات -->
+      <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <table class="w-full min-w-[820px] border-collapse text-right text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-100/80 text-xs font-extrabold text-marine">
+              <th class="px-4 py-3.5">الكود</th>
+              <th class="px-4 py-3.5">اسم المجرى / المنشأ</th>
+              <th class="px-4 py-3.5">التصنيف</th>
+              <th class="px-4 py-3.5">الموقع / الكيلومتر</th>
+              <th class="px-4 py-3.5">المواصفات الهيدروليكية</th>
+              <th class="px-4 py-3.5">الحالة الفنية</th>
+              <th class="px-4 py-3.5 text-center">البطاقة والفحص</th>
+            </tr>
+          </thead>
+          <tbody id="recordsTableBody" class="divide-y divide-slate-100">
+            <!-- يُملأ برمجياً -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- نافذة البطاقة الفنية وقائمة الفحص الميداني (Modal) -->
+  <div id="factSheetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+      <div class="mb-4 flex items-start justify-between border-b border-slate-200 pb-3">
+        <div>
+          <span id="modalBadge" class="mb-1 inline-block rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-extrabold text-marine">منشأ مائي</span>
+          <h3 id="modalTitle" class="text-lg font-extrabold text-marine sm:text-xl">البطاقة الفنية</h3>
+        </div>
+        <button id="closeModalBtn" type="button" aria-label="إغلاق النافذة" class="rounded-lg p-1.5 text-xl font-bold text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          &times;
+        </button>
+      </div>
+
+      <div id="modalContent" class="space-y-4">
+        <!-- يتم تعبئتها برمجياً -->
+      </div>
+    </div>
+  </div>
+
+  <!-- التذييل (Footer) -->
+  <footer class="bg-marine-dark py-10 text-slate-300">
+    <div class="mx-auto flex max-w-7xl flex-col justify-between gap-4 px-4 text-sm sm:flex-row sm:items-center sm:px-6 lg:px-8">
+      <div>
+        <strong class="block text-base font-extrabold text-white">مرصد هندسة الترع والمصارف والمنشآت المائية</strong>
+        <span class="text-xs text-slate-400">منصة علمية لتوثيق وتقييم شبكات الري والصرف والمنشآت الهيدروليكية</span>
+      </div>
+      <div class="text-xs text-slate-400">
+        جميع المعادلات الهيدروليكية مستندة إلى مراجع هيدروليكا القنوات المكشوفة والمنشآت المائية.
+      </div>
+    </div>
+  </footer>
+
+  <!-- المنطق البرمجي الكامل -->
+  <script>
+    // =========================================================================
+    // 1. نظام الإشعارات العائمة (بديل آمن لـ alert)
+    // =========================================================================
+    let toastTimer;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const label = document.getElementById('toastMessage');
+      label.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3200);
+    }
+
+    // =========================================================================
+    // 2. قائمة الهاتف والتنقل بين التبويبات
+    // =========================================================================
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+      document.getElementById('mainNav').classList.toggle('hidden');
+    });
+
+    const tabButtons = document.querySelectorAll('.calc-tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.tab;
+        tabButtons.forEach((b) => {
+          b.classList.remove('bg-marine', 'text-white');
+          b.classList.add('text-slate-700', 'hover:bg-slate-100');
+        });
+        btn.classList.add('bg-marine', 'text-white');
+        btn.classList.remove('text-slate-700', 'hover:bg-slate-100');
+
+        tabPanels.forEach((panel) => {
+          panel.classList.toggle('hidden', panel.id !== targetId);
+        });
+      });
+    });
+
+    // =========================================================================
+    // 3. الحاسبة الأولى: معادلة مانينج + الرسم الديناميكي للقطاع SVG
+    // =========================================================================
+    function updateManningCalculator() {
+      const b = Math.max(0.1, parseFloat(document.getElementById('m_b').value) || 0);
+      const y = Math.max(0.05, parseFloat(document.getElementById('m_y').value) || 0);
+      const z = Math.max(0, parseFloat(document.getElementById('m_z').value) || 0);
+      const sCmKm = Math.max(0.1, parseFloat(document.getElementById('m_s').value) || 0);
+      const n = Math.max(0.005, parseFloat(document.getElementById('m_n').value) || 0.022);
+
+      // تحويل الميل من سم/كم إلى م/م (1 سم/كم = 1e-5 م/م)
+      const S = sCmKm * 1e-5;
+
+      // الحسابات الهندسية للقطاع شبه المنحرف
+      const A = (b + z * y) * y;
+      const P = b + 2 * y * Math.sqrt(1 + z * z);
+      const R = A / P;
+      const V = (1 / n) * Math.pow(R, 2 / 3) * Math.sqrt(S);
+      const Q = A * V;
+      const T = b + 2 * z * y;
+
+      document.getElementById('res_A').textContent = `${A.toFixed(2)} م²`;
+      document.getElementById('res_P').textContent = `${P.toFixed(2)} م`;
+      document.getElementById('res_R').textContent = `${R.toFixed(2)} م`;
+      document.getElementById('res_V').textContent = `${V.toFixed(2)} م/ث`;
+      document.getElementById('res_Q').textContent = `${Q.toFixed(2)} م³/ث`;
+      document.getElementById('svgTopWidthLabel').textContent = `العرض العلوي للمياه T = ${T.toFixed(2)} م`;
+
+      // التحقق من حدود السرعة (الإطماء < 0.30 م/ث، النحر > 1.50 م/ث)
+      const alertBox = document.getElementById('manningAlert');
+      if (V < 0.30) {
+        alertBox.className = 'rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-bold text-amber-900 sm:text-sm';
+        alertBox.textContent = `تحذير إطماء (Siltation Risk): السرعة (${V.toFixed(2)} م/ث) أقل من 0.30 م/ث، مما قد يسبب ترسيب الطمي ونمو الحشائش.`;
+      } else if (V > 1.50) {
+        alertBox.className = 'rounded-xl border border-rose-300 bg-rose-50 p-3.5 text-xs font-bold text-rose-900 sm:text-sm';
+        alertBox.textContent = `تحذير نحر (Scouring Risk): السرعة (${V.toFixed(2)} م/ث) تتجاوز 1.50 م/ث، يلزم تبطين القطاع أو تقليل الميل الطولي.`;
+      } else {
+        alertBox.className = 'rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-bold text-emerald-800 sm:text-sm';
+        alertBox.textContent = `السرعة ضمن الحدود الآمنة (0.30 – 1.50 م/ث): لا يوجد خطر إطماء أو نحر للمقطع.`;
+      }
+
+      drawCanalSectionSVG(b, y, z, T);
+    }
+
+    function drawCanalSectionSVG(b, y, z, T) {
+      const svg = document.getElementById('canalSectionSvg');
+      const freeboard = Math.max(0.4, y * 0.3);
+      const totalH = y + freeboard;
+      const totalTopW = b + 2 * z * totalH;
+
+      const svgW = 520;
+      const svgH = 190;
+      const padX = 55;
+      const padY = 24;
+
+      const scaleX = (svgW - padX * 2) / Math.max(totalTopW, 1);
+      const scaleY = (svgH - padY * 2) / Math.max(totalH, 0.5);
+      const scale = Math.min(scaleX, scaleY);
+
+      const cx = svgW / 2;
+      const bedY = svgH - padY;
+      const waterSurfaceY = bedY - y * scale;
+      const bankTopY = bedY - totalH * scale;
+
+      const halfBed = (b * scale) / 2;
+      const halfWater = (T * scale) / 2;
+      const halfBank = (totalTopW * scale) / 2;
+
+      svg.innerHTML = `
+        <!-- جسم التربة / الجسور -->
+        <polygon points="${cx - halfBank - 25},${bankTopY} ${cx - halfBank},${bankTopY} ${cx - halfBed},${bedY} ${cx + halfBed},${bedY} ${cx + halfBank},${bankTopY} ${cx + halfBank + 25},${bankTopY} ${cx + halfBank + 25},${bedY + 12} ${cx - halfBank - 25},${bedY + 12}"
+                 fill="#e2e8f0" stroke="#64748b" stroke-width="2" />
+
+        <!-- كتلة المياه -->
+        <polygon points="${cx - halfWater},${waterSurfaceY} ${cx + halfWater},${waterSurfaceY} ${cx + halfBed},${bedY} ${cx - halfBed},${bedY}"
+                 fill="#bae6fd" opacity="0.85" />
+
+        <!-- خط سطح المياه -->
+        <line x1="${cx - halfWater}" y1="${waterSurfaceY}" x2="${cx + halfWater}" y2="${waterSurfaceY}"
+              stroke="#0284c7" stroke-width="2.5" stroke-dasharray="6 3" />
+
+        <!-- خط عمق المياه y -->
+        <line x1="${cx}" y1="${waterSurfaceY}" x2="${cx}" y2="${bedY}" stroke="#0b3c5d" stroke-width="1.5" />
+        <text x="${cx + 6}" y="${(waterSurfaceY + bedY) / 2 + 4}" fill="#0b3c5d" font-family="Cairo" font-size="11" font-weight="800">
+          y = ${y.toFixed(2)} م
+        </text>
+
+        <!-- تسمية عرض القاع b -->
+        <text x="${cx}" y="${bedY + 14}" text-anchor="middle" fill="#1e293b" font-family="Cairo" font-size="11" font-weight="800">
+          عرض القاع b = ${b.toFixed(2)} م
+        </text>
+
+        <!-- تسمية الميل الجانبي z -->
+        <text x="${cx - halfWater - 8}" y="${waterSurfaceY - 6}" text-anchor="end" fill="#475569" font-family="Cairo" font-size="10" font-weight="700">
+          ميل ${z}:1
+        </text>
+      `;
+    }
+
+    ['m_b', 'm_y', 'm_z', 'm_s', 'm_n'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', updateManningCalculator);
+    });
+
+    // =========================================================================
+    // 4. الحاسبة الثانية: الفواقد الهيدروليكية للسحارات
+    // =========================================================================
+    function updateSyphonCalculator() {
+      const Q = Math.max(0.01, parseFloat(document.getElementById('s_q').value) || 0);
+      const N = Math.max(1, parseInt(document.getElementById('s_n').value, 10) || 1);
+      const D = Math.max(0.1, parseFloat(document.getElementById('s_d').value) || 1);
+      const L = Math.max(1, parseFloat(document.getElementById('s_l').value) || 1);
+      const f = Math.max(0.005, parseFloat(document.getElementById('s_f').value) || 0.018);
+      const Kb = Math.max(0, parseFloat(document.getElementById('s_kb').value) || 0);
+
+      const g = 9.81;
+      const areaSingle = (Math.PI * D * D) / 4;
+      const totalArea = N * areaSingle;
+      const V = Q / totalArea;
+      const velHead = (V * V) / (2 * g);
+
+      const he = 0.5 * velHead;
+      const hf = f * (L / D) * velHead;
+      const hb = Kb * velHead;
+      const ho = 1.0 * velHead;
+      const hTot = he + hf + hb + ho;
+
+      document.getElementById('sy_v').textContent = `${V.toFixed(2)} م/ث`;
+      document.getElementById('sy_he').textContent = `${he.toFixed(3)} م`;
+      document.getElementById('sy_hf').textContent = `${hf.toFixed(3)} م`;
+      document.getElementById('sy_hb').textContent = `${hb.toFixed(3)} م`;
+      document.getElementById('sy_ho').textContent = `${ho.toFixed(3)} م`;
+      document.getElementById('sy_htot').textContent = `${hTot.toFixed(3)} م`;
+
+      const alertBox = document.getElementById('syphonAlert');
+      if (V < 1.2) {
+        alertBox.className = 'rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs font-bold text-amber-900 sm:text-sm';
+        alertBox.textContent = `تنبيه: السرعة (${V.toFixed(2)} م/ث) أقل من الحد الأدنى للتنظيف الذاتي (1.20 م/ث)؛ يُنصح بتقليل قطر الماسورة أو عدد المواسير لمنع الترسيب.`;
+      } else if (V > 2.0) {
+        alertBox.className = 'rounded-xl border border-rose-300 bg-rose-50 p-4 text-xs font-bold text-rose-900 sm:text-sm';
+        alertBox.textContent = `تنبيه: السرعة (${V.toFixed(2)} م/ث) مرتفعة (> 2.0 م/ث) وتسبب زيادة كبيرة في الفاقد الكلي (ΔH = ${hTot.toFixed(3)} م)؛ يُفضل زيادة القطر أو عدد الفتحات.`;
+      } else {
+        alertBox.className = 'rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-bold text-emerald-800 sm:text-sm';
+        alertBox.textContent = `سرعة التدفق مثالية للتنظيف الذاتي (1.20 – 2.00 م/ث): تمنع ترسيب الطمي داخل السحارة وتحافظ على فواقد مقبولة.`;
+      }
+    }
+
+    ['s_q', 's_n', 's_d', 's_l', 's_f', 's_kb'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', updateSyphonCalculator);
+    });
+
+    // =========================================================================
+    // 5. الحاسبة الثالثة: فحص بحور وخلوص الكباري
+    // =========================================================================
+    function updateBridgeCalculator() {
+      const wCanal = Math.max(1, parseFloat(document.getElementById('b_wcanal').value) || 1);
+      const spans = Math.max(1, parseInt(document.getElementById('b_spans').value, 10) || 1);
+      const spanW = Math.max(0.5, parseFloat(document.getElementById('b_spanw').value) || 1);
+      const hwl = parseFloat(document.getElementById('b_hwl').value) || 0;
+      const soffit = parseFloat(document.getElementById('b_soffit').value) || 0;
+
+      const totalWaterway = spans * spanW;
+      const contractionRatio = (totalWaterway / wCanal) * 100;
+      const clearance = soffit - hwl;
+
+      document.getElementById('br_totw').textContent = `${totalWaterway.toFixed(2)} م`;
+      document.getElementById('br_ratio').textContent = `${contractionRatio.toFixed(1)}%`;
+      document.getElementById('br_clear').textContent = `${clearance.toFixed(2)} م`;
+
+      const alertBox = document.getElementById('bridgeAlert');
+      const issues = [];
+      if (contractionRatio < 75) {
+        issues.push(`نسبة البحر الصافي (${contractionRatio.toFixed(1)}%) أقل من 75% من عرض المياه، مما يرفع سرعة التدفق ويزيد خطر النحر حول الدعامات والارتداد المائي (Afflux).`);
+      }
+      if (clearance < 1.0) {
+        issues.push(`الخلوص الرأسي (${clearance.toFixed(2)} م) أقل من 1.00 م فوق أقصى منسوب مياه (H.W.L)، مما يعرض الكمرات لخطر اصطدام المخلفات الطافية.`);
+      }
+
+      if (issues.length > 0) {
+        alertBox.className = 'rounded-xl border border-rose-300 bg-rose-50 p-4 text-xs font-bold text-rose-900 sm:text-sm';
+        alertBox.textContent = issues.join(' | ');
+      } else {
+        alertBox.className = 'rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-bold text-emerald-800 sm:text-sm';
+        alertBox.textContent = `التقييم الهيدروليكي سليم: نسبة الانقباض ضمن الحدود المقبولة لتجنب الارتداد المائي (Afflux) والخلوص الرأسي كافٍ لمرور المخلفات الطافية.`;
+      }
+    }
+
+    ['b_wcanal', 'b_spans', 'b_spanw', 'b_hwl', 'b_soffit'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', updateBridgeCalculator);
+    });
+
+    // =========================================================================
+    // 6. المخطط التفاعلي للشبكة المائية (Inspector Panel)
+    // =========================================================================
+    const networkNodesData = [
+      {
+        badge: 'منشأ تحكم رئيسي',
+        title: '1. قنطرة فم الترعة الرئيسية (ك 0.450)',
+        desc: 'تتحكم في التصرفات الداخلة من المأخذ الرئيسي إلى شبكة الترع عبر بوابات رأسية مزدوجة.',
+        specs: [
+          { label: 'التصرف التصميمي', value: '24.0 م³/ث' },
+          { label: 'الفتحات المائية', value: '3 فتحات × 3.0 م' },
+          { label: 'فرق التوازن (Head)', value: '0.85 م' },
+          { label: 'الحالة الإنشائية', value: 'جيدة (صيانة 2025)' },
+        ],
+      },
+      {
+        badge: 'منشأ توزيع وموازنة',
+        title: '2. قنطرة حجز وتوزيع (ك 14.200)',
+        desc: 'تحجز المياه لرفع المنسوب أمام فم الترعة الفرعية وضمان عدالة التوزيع بين المناوبات.',
+        specs: [
+          { label: 'التصرف المار', value: '14.5 م³/ث' },
+          { label: 'الفتحات المائية', value: 'فتحتان × 2.75 م' },
+          { label: 'طول الفرش الخرساني', value: '18.5 م' },
+          { label: 'الحالة الإنشائية', value: 'جيدة جداً' },
+        ],
+      },
+      {
+        badge: 'منشأ تقاطع سفلي',
+        title: '3. سحارة تقاطع أسفل المصرف (ك 4.100)',
+        desc: 'تنقل مياه الترعة الفرعية أسفل قاع المصرف العمومي عبر مواسير خرسانية مسلحة تحت ضغط.',
+        specs: [
+          { label: 'التصرف التصميمي', value: '4.2 م³/ث' },
+          { label: 'الأبعاد الهندسية', value: 'ماسورتان × قطر 1.40 م' },
+          { label: 'إجمالي الفاقد (ΔH)', value: '0.22 م' },
+          { label: 'الحالة الإنشائية', value: 'تحتاج تطهير المدخل' },
+        ],
+      },
+      {
+        badge: 'منشأ عبور علوي',
+        title: '4. كوبري خرساني حمولة 70 طن (ك 21.600)',
+        desc: 'يربط الطريق الإقليمي بين ضفتي الترعة الرئيسية ببحور خرسانية سابقة الإجهاد.',
+        specs: [
+          { label: 'البحر المائي الصافي', value: 'فتحتان × 6.50 م' },
+          { label: 'عرض الكوبري', value: '9.0 م (حارتان)' },
+          { label: 'الخلوص فوق H.W.L', value: '1.25 م' },
+          { label: 'الحالة الإنشائية', value: 'سليم إنشائياً' },
+        ],
+      },
+    ];
+
+    function renderInspector(index) {
+      const data = networkNodesData[index];
+      const panel = document.getElementById('inspectorPanel');
+      panel.innerHTML = `
+        <span class="mb-2 inline-block rounded-full bg-marine/10 px-3 py-1 text-xs font-extrabold text-marine">${data.badge}</span>
+        <h3 class="mb-2 text-lg font-extrabold text-marine">${data.title}</h3>
+        <p class="mb-4 text-xs leading-relaxed text-slate-600 sm:text-sm">${data.desc}</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          ${data.specs
+            .map(
+              (s) => `
+              <div class="rounded-xl border border-slate-200 bg-white p-3">
+                <span class="block text-[11px] font-semibold text-slate-500">${s.label}</span>
+                <strong class="text-xs font-extrabold text-slate-800 sm:text-sm">${s.value}</strong>
+              </div>
+            `
+            )
+            .join('')}
+        </div>
+      `;
+    }
+
+    document.querySelectorAll('.schematic-node').forEach((node) => {
+      node.addEventListener('click', () => {
+        document.querySelectorAll('.schematic-node').forEach((n) => n.classList.remove('active'));
+        node.classList.add('active');
+        renderInspector(Number(node.dataset.node));
+      });
+    });
+
+    // =========================================================================
+    // 7. قاعدة البيانات البحثية + البطاقة الفنية + قائمة الفحص الميداني
+    // =========================================================================
+    const researchDatabase = [
+      {
+        code: 'CN-101',
+        name: 'ترعة النصر الرئيسية',
+        category: 'ترعة',
+        location: 'القطاع الشمالي (ك 0.00 – ك 28.50)',
+        specs: 'طول 28.5 كم • تصرف 24.0 م³/ث • قاع 6.0 م',
+        condition: 'جيدة / مؤهلة',
+        coords: '26.5591° N, 31.6957° E',
+        notes: 'مبطنة بالخرسانة العادية سمك 10 سم فوق طبقة رمال مثبتة؛ فواقد التسرب منخفضة جداً.',
+        checklist: [
+          { item: 'سلامة فواصل التمدد في التبطين الخرساني', status: 'مطابق' },
+          { item: 'خلو المقطع من الحشائش المائية والإطماء', status: 'مطابق' },
+          { item: 'استقرار الجسور الجانبية ووجود خلوص حر كافٍ', status: 'مطابق' },
+        ],
+      },
+      {
+        code: 'BR-204',
+        name: 'كوبري المحطة الخرساني',
+        category: 'كوبري',
+        location: 'ترعة النصر – ك 21.600',
+        specs: 'فتحتان × 6.50 م • خلوص 1.25 م • حمولة 70 طن',
+        condition: 'جيدة / مؤهلة',
+        coords: '26.5812° N, 31.6740° E',
+        notes: 'تم فحص الركائز النيوبرين والدعامات الوسطى؛ لا توجد شروخ إنشائية أو نحر مؤثر.',
+        checklist: [
+          { item: 'الخلوص الرأسي فوق أقصى منسوب مياه (≥ 1.0 م)', status: 'مطابق (1.25 م)' },
+          { item: 'سلامة تدبيش الميول حول الأكتاف (Abutments)', status: 'مطابق' },
+          { item: 'عدم وجود نحر موضعي حول الدعامة الوسطى (Pier)', status: 'مطابق' },
+        ],
+      },
+      {
+        code: 'SY-308',
+        name: 'سحارة تقاطع مصرف السلام',
+        category: 'سحارة',
+        location: 'الترعة الفرعية – ك 4.100',
+        specs: 'ماسورتان خرسانيتان قطر 1.40 م • طول 36 م',
+        condition: 'تحتاج صيانة',
+        coords: '26.5444° N, 31.6625° E',
+        notes: 'رُصد تراكم مخلفات أمام الشبكة الحديدية للمدخل أدى لزيادة الفاقد الهيدروليكي بمقدار 0.14 م.',
+        checklist: [
+          { item: 'نظافة شبك الحجز (Trash Rack) عند المدخل', status: 'يحتاج تطهير' },
+          { item: 'سلامة حوائط المدخل والمخرج والستائر القاطعة', status: 'مطابق' },
+          { item: 'تحقيق سرعة التنظيف الذاتي (1.2 – 2.0 م/ث)', status: 'مطابق (1.36 م/ث)' },
+        ],
+      },
+      {
+        code: 'DR-402',
+        name: 'مصرف الوادي العمومي',
+        category: 'مصرف',
+        location: 'الحوض الغربي (ك 0.00 – ك 19.20)',
+        specs: 'طول 19.2 كم • تصرف 14.0 م³/ث • ميل 10 سم/كم',
+        condition: 'تحتاج صيانة',
+        coords: '26.5320° N, 31.6511° E',
+        notes: 'نمو كثيف لنبات ورد النيل والبوص بين ك 6.50 وك 11.00 يرفع معامل مانينج إلى 0.035.',
+        checklist: [
+          { item: 'تطهير المجرى من الحشائش المائية المغمورة والطافية', status: 'مطلوب عاجل' },
+          { item: 'التحقق من مناسيب مصبات الصرف المغطى الجانبية', status: 'متوسط' },
+          { item: 'عدم وجود انهيارات في الميول الترابية (Sloughing)', status: 'يحتاج تدبيش جزئي' },
+        ],
+      },
+      {
+        code: 'RG-510',
+        name: 'قنطرة حجز وتوزيع الكيلو 14.2',
+        category: 'قنطرة / هدار',
+        location: 'ترعة النصر – ك 14.200',
+        specs: 'فتحتان × 2.75 م • بوابات رأسية ميكانيكية',
+        condition: 'قيد التأهيل',
+        coords: '26.5675° N, 31.6820° E',
+        notes: 'يجري حالياً استبدال موانع التسرب المطاطية للبوابات وتدعيم الفرش الخرساني خلف المنشأ.',
+        checklist: [
+          { item: 'كفاءة إحكام البوابات ومنع التسرب الجانبي', status: 'قيد الاستبدال' },
+          { item: 'سلامة الفرش وحوض التهدئة ضد النحر الخلفي', status: 'قيد التدعيم' },
+          { item: 'سلاسة عمل أوناش الرفع الميكانيكية', status: 'مطابق' },
+        ],
+      },
+    ];
+
+    const tableBody = document.getElementById('recordsTableBody');
+    const searchInput = document.getElementById('searchInput');
+    const categoryFilter = document.getElementById('categoryFilter');
+    const conditionFilter = document.getElementById('conditionFilter');
+
+    function getConditionStyle(cond) {
+      if (cond === 'جيدة / مؤهلة') return 'bg-emerald-100 text-emerald-800';
+      if (cond === 'تحتاج صيانة') return 'bg-amber-100 text-amber-800';
+      return 'bg-sky-100 text-sky-800';
+    }
+
+    function renderDatabaseTable() {
+      const q = searchInput.value.trim().toLowerCase();
+      const cat = categoryFilter.value;
+      const cond = conditionFilter.value;
+
+      const filtered = researchDatabase.filter((row) => {
+        const matchText =
+          row.code.toLowerCase().includes(q) ||
+          row.name.toLowerCase().includes(q) ||
+          row.location.toLowerCase().includes(q);
+        const matchCat = cat === 'all' || row.category === cat;
+        const matchCond = cond === 'all' || row.condition === cond;
+        return matchText && matchCat && matchCond;
+      });
+
+      if (filtered.length === 0) {
+        tableBody.innerHTML = `
+          <tr>
+            <td colspan="7" class="px-4 py-8 text-center text-sm font-semibold text-slate-500">
+              لا توجد سجلات مطابقة لمعايير البحث أو التصفية الحالية.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tableBody.innerHTML = filtered
+        .map(
+          (row) => `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-4 py-3.5 font-extrabold text-marine">${row.code}</td>
+            <td class="px-4 py-3.5 font-bold text-slate-800">${row.name}</td>
+            <td class="px-4 py-3.5">
+              <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">${row.category}</span>
+            </td>
+            <td class="px-4 py-3.5 text-slate-600">${row.location}</td>
+            <td class="px-4 py-3.5 text-xs font-semibold text-slate-700">${row.specs}</td>
+            <td class="px-4 py-3.5">
+              <span class="rounded-full px-2.5 py-1 text-xs font-extrabold ${getConditionStyle(row.condition)}">${row.condition}</span>
+            </td>
+            <td class="px-4 py-3.5 text-center">
+              <button type="button" onclick="openFactSheet('${row.code}')" class="rounded-lg bg-marine px-3 py-1.5 text-xs font-bold text-white transition hover:bg-marine-light">
+                البطاقة والفحص
+              </button>
+            </td>
+          </tr>
+        `
+        )
+        .join('');
+    }
+
+    // نافذة البطاقة الفنية وقائمة الفحص الميداني
+    const modal = document.getElementById('factSheetModal');
+    function openFactSheet(code) {
+      const record = researchDatabase.find((r) => r.code === code);
+      if (!record) return;
+
+      document.getElementById('modalBadge').textContent = `${record.category} • كود ${record.code}`;
+      document.getElementById('modalTitle').textContent = record.name;
+      document.getElementById('modalContent').innerHTML = `
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div class="rounded-xl border border-slate-200 bg-slateBg p-3">
+            <span class="block text-xs text-slate-500">الموقع الهيدروليكي</span>
+            <strong class="text-sm font-extrabold text-marine">${record.location}</strong>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slateBg p-3">
+            <span class="block text-xs text-slate-500">الإحداثيات الجغرافية</span>
+            <strong class="text-sm font-extrabold text-marine" dir="ltr">${record.coords}</strong>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slateBg p-3 sm:col-span-2">
+            <span class="block text-xs text-slate-500">المواصفات الهندسية</span>
+            <strong class="text-sm font-extrabold text-slate-800">${record.specs}</strong>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-white p-3.5">
+          <h4 class="mb-1 text-xs font-extrabold text-tealSci">ملاحظات الرصد الميداني:</h4>
+          <p class="text-sm leading-relaxed text-slate-700">${record.notes}</p>
+        </div>
+
+        <div>
+          <h4 class="mb-2 text-sm font-extrabold text-marine">قائمة الفحص الميداني (Field Inspection Checklist):</h4>
+          <ul class="space-y-2">
+            ${record.checklist
+              .map(
+                (chk) => `
+                <li class="flex items-center justify-between rounded-xl border border-slate-200 bg-slateBg px-3.5 py-2.5 text-xs sm:text-sm">
+                  <span class="font-semibold text-slate-700">${chk.item}</span>
+                  <span class="rounded-lg bg-white px-2.5 py-1 text-xs font-extrabold text-marine border border-slate-200">${chk.status}</span>
+                </li>
+              `
+              )
+              .join('')}
+          </ul>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    document.getElementById('closeModalBtn').addEventListener('click', () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    });
+
+    // تصدير البيانات بصيغة CSV متوافقة مع Excel بالعربية (UTF-8 BOM)
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const headers = ['الكود', 'الاسم', 'التصنيف', 'الموقع', 'المواصفات الهيدروليكية', 'الحالة الفنية', 'الإحداثيات', 'ملاحظات'];
+      const rows = researchDatabase.map((r) => [
+        r.code,
+        r.name,
+        r.category,
+        r.location,
+        r.specs,
+        r.condition,
+        r.coords,
+        r.notes,
+      ]);
+
+      const csvString =
+        '\uFEFF' +
+        [headers, ...rows]
+          .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+          .join('\n');
+
+      const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'canals_hydraulic_structures_research.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast('تم تصدير ملف البيانات بصيغة CSV بنجاح.');
+    });
+
+    searchInput.addEventListener('input', renderDatabaseTable);
+    categoryFilter.addEventListener('change', renderDatabaseTable);
+    conditionFilter.addEventListener('change', renderDatabaseTable);
+
+    // التشغيل الأولي عند تحميل الصفحة
+    window.addEventListener('DOMContentLoaded', () => {
+      updateManningCalculator();
+      updateSyphonCalculator();
+      updateBridgeCalculator();
+      renderInspector(0);
+      renderDatabaseTable();
+    });
+  </script>
+</body>
+</html>
